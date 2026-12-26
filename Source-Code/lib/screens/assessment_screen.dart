@@ -1,30 +1,46 @@
 import 'package:flutter/material.dart';
+import 'package:guardia/app.dart';
 import 'package:guardia/models/safety_models.dart';
 import 'package:guardia/state/guardia_controller.dart';
 import 'package:guardia/widgets/priority_badge.dart';
 
 /// Structured online safety checklist assessment screen.
-class AssessmentScreen extends StatefulWidget {
+class AssessmentScreen extends StatelessWidget {
   const AssessmentScreen({super.key, required this.controller});
 
   final GuardiaController controller;
 
-  @override
-  State<AssessmentScreen> createState() => _AssessmentScreenState();
-}
-
-class _AssessmentScreenState extends State<AssessmentScreen> {
-  SafetyCategory? _selectedCategory;
+  Future<void> _saveSingleGap(
+    BuildContext context,
+    ChecklistQuestion question,
+  ) async {
+    final added = await controller.saveQuestionAsFollowUp(question);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          added
+              ? 'Added "${question.title}" to Follow-Up checklist.'
+              : 'Already saved in Follow-Up checklist.',
+        ),
+        action: SnackBarAction(
+          label: 'View',
+          onPressed: () => controller.setTabIndex(2),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final controller = widget.controller;
-    final questions = controller.questionsForCategory(_selectedCategory);
+    final selectedCategory = controller.selectedChecklistCategory;
+    final questions = controller.questionsForCategory(selectedCategory);
     final total = controller.totalQuestionCount;
     final answered = controller.answeredCount;
     final progress = total == 0 ? 0.0 : answered / total;
+    final unsavedGaps = controller.unsavedMissingQuestions.length;
 
     return Column(
       children: [
@@ -62,6 +78,39 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
                       minHeight: 8,
                     ),
                   ),
+                  if (controller.missingCount > 0) ...[
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.flag_circle_outlined,
+                          size: 18,
+                          color: scheme.error,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            '${controller.missingCount} missing action${controller.missingCount == 1 ? '' : 's'} detected',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: scheme.error,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        if (unsavedGaps > 0)
+                          FilledButton.tonal(
+                            onPressed: () =>
+                                syncMissingGapsWithFeedback(context, controller),
+                            child: Text('Save $unsavedGaps to Follow-Up'),
+                          )
+                        else
+                          TextButton(
+                            onPressed: () => controller.setTabIndex(2),
+                            child: const Text('View Follow-Up'),
+                          ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -76,22 +125,21 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
               Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: FilterChip(
-                  selected: _selectedCategory == null,
+                  selected: selectedCategory == null,
                   label: const Text('All'),
-                  onSelected: (_) => setState(() => _selectedCategory = null),
+                  onSelected: (_) => controller.setChecklistCategory(null),
                 ),
               ),
               for (final category in SafetyCategory.values)
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: FilterChip(
-                    selected: _selectedCategory == category,
+                    selected: selectedCategory == category,
                     avatar: Icon(category.icon, size: 16),
                     label: Text(category.shortLabel),
-                    onSelected: (_) => setState(() {
-                      _selectedCategory =
-                          _selectedCategory == category ? null : category;
-                    }),
+                    onSelected: (_) => controller.setChecklistCategory(
+                      selectedCategory == category ? null : category,
+                    ),
                   ),
                 ),
             ],
@@ -106,11 +154,14 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
             itemBuilder: (context, index) {
               final question = questions[index];
               final current = controller.answerFor(question.id);
+              final isSaved = controller.isQuestionSavedAsFollowUp(question.id);
               return _ChecklistQuestionCard(
                 question: question,
                 currentAnswer: current,
+                isSavedToFollowUp: isSaved,
                 onSelectAnswer: (answer) =>
                     controller.setAnswer(question.id, answer),
+                onSaveGap: () => _saveSingleGap(context, question),
                 onOpenDetails: () => _showQuestionDetails(context, question),
               );
             },
@@ -237,13 +288,17 @@ class _ChecklistQuestionCard extends StatelessWidget {
   const _ChecklistQuestionCard({
     required this.question,
     required this.currentAnswer,
+    required this.isSavedToFollowUp,
     required this.onSelectAnswer,
+    required this.onSaveGap,
     required this.onOpenDetails,
   });
 
   final ChecklistQuestion question;
   final AssessmentAnswer currentAnswer;
+  final bool isSavedToFollowUp;
   final ValueChanged<AssessmentAnswer> onSelectAnswer;
+  final VoidCallback onSaveGap;
   final VoidCallback onOpenDetails;
 
   static const List<AssessmentAnswer> _choices = <AssessmentAnswer>[
@@ -320,6 +375,28 @@ class _ChecklistQuestionCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (currentAnswer == AssessmentAnswer.missing) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  if (isSavedToFollowUp)
+                    Chip(
+                      avatar: Icon(
+                        Icons.check_circle_outline,
+                        size: 16,
+                        color: scheme.primary,
+                      ),
+                      label: const Text('Saved in Follow-Up'),
+                    )
+                  else
+                    ActionChip(
+                      avatar: const Icon(Icons.add_task, size: 16),
+                      label: const Text('Save to Follow-Up'),
+                      onPressed: onSaveGap,
+                    ),
+                ],
+              ),
+            ],
           ],
         ),
       ),

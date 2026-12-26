@@ -64,6 +64,26 @@ extension AssessmentAnswerX on AssessmentAnswer {
   };
 }
 
+class CategoryReadiness {
+  const CategoryReadiness({
+    required this.category,
+    required this.totalQuestions,
+    required this.answeredCount,
+    required this.doneCount,
+    required this.missingCount,
+    required this.readinessPercent,
+  });
+
+  final SafetyCategory category;
+  final int totalQuestions;
+  final int answeredCount;
+  final int doneCount;
+  final int missingCount;
+  final int readinessPercent;
+
+  int get applicableCount => doneCount + missingCount;
+}
+
 class ChecklistQuestion {
   const ChecklistQuestion({
     required this.id,
@@ -104,6 +124,28 @@ class FollowUpItem {
   final String notes;
   final bool isCompleted;
   final String createdAtIso;
+
+  FollowUpItem copyWith({
+    String? id,
+    String? sourceQuestionId,
+    String? title,
+    SafetyCategory? category,
+    SafetyPriority? priority,
+    String? notes,
+    bool? isCompleted,
+    String? createdAtIso,
+  }) {
+    return FollowUpItem(
+      id: id ?? this.id,
+      sourceQuestionId: sourceQuestionId ?? this.sourceQuestionId,
+      title: title ?? this.title,
+      category: category ?? this.category,
+      priority: priority ?? this.priority,
+      notes: notes ?? this.notes,
+      isCompleted: isCompleted ?? this.isCompleted,
+      createdAtIso: createdAtIso ?? this.createdAtIso,
+    );
+  }
 }
 
 class GuideTopic {

@@ -22,14 +22,17 @@ void main() {
     expect(find.text('Guide'), findsOneWidget);
 
     await tester.scrollUntilVisible(
+      find.text('Readiness by Safety Pillar'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Readiness by Safety Pillar'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
       find.text('Rights & Reporting'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('4 Core Safety Pillars'), findsOneWidget);
-    expect(find.text('Accounts & Passwords'), findsOneWidget);
-    expect(find.text('Privacy & Sharing'), findsOneWidget);
-    expect(find.text('Devices & Networks'), findsOneWidget);
     expect(find.text('Rights & Reporting'), findsOneWidget);
 
     await tester.tap(find.text('Checklist'));
@@ -89,16 +92,85 @@ void main() {
     },
   );
 
-  test('GuardiaController updates theme mode and answers', () async {
-    final controller = GuardiaController();
-    addTearDown(controller.dispose);
+  testWidgets(
+    'M3 detects missing actions, scores categories, and saves prioritized gaps to Follow-Up',
+    (WidgetTester tester) async {
+      final controller = GuardiaController();
+      addTearDown(controller.dispose);
 
-    expect(controller.themeMode, ThemeMode.system);
-    await controller.setThemeMode(ThemeMode.dark);
-    expect(controller.themeMode, ThemeMode.dark);
+      await controller.setAnswer('acc_unique_passwords', AssessmentAnswer.done);
+      await controller.setAnswer('acc_two_factor', AssessmentAnswer.missing);
+      await controller.setAnswer(
+        'priv_social_visibility',
+        AssessmentAnswer.missing,
+      );
+      await controller.setAnswer(
+        'dev_screen_lock',
+        AssessmentAnswer.notApplicable,
+      );
 
-    await controller.setAnswer('acc_two_factor', AssessmentAnswer.missing);
-    expect(controller.answerFor('acc_two_factor'), AssessmentAnswer.missing);
-    expect(controller.missingCount, 1);
-  });
+      await tester.pumpWidget(GuardiaApp(controller: controller));
+
+      expect(find.text('33%'), findsOneWidget);
+      await tester.ensureVisible(find.text('Save 2 gaps to Follow-Up'));
+      await tester.pumpAndSettle();
+      expect(find.text('Identified Missing Actions (2)'), findsOneWidget);
+      expect(find.text('Save 2 gaps to Follow-Up'), findsOneWidget);
+
+      await tester.tap(find.text('Save 2 gaps to Follow-Up'));
+      await tester.pumpAndSettle();
+
+      expect(controller.followUps.length, 2);
+      expect(controller.followUps.first.priority, SafetyPriority.high);
+      expect(controller.followUps.last.priority, SafetyPriority.medium);
+      await tester.ensureVisible(find.text('All Gaps Saved — Open Follow-Up'));
+      await tester.pumpAndSettle();
+      expect(find.text('All Gaps Saved — Open Follow-Up'), findsOneWidget);
+
+      await tester.tap(find.text('All Gaps Saved — Open Follow-Up'));
+      await tester.pumpAndSettle();
+
+      expect(controller.selectedTabIndex, 2);
+      expect(
+        find.text('Enable two-step verification (2FA) on email and financial apps'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Limit who can see your profile, friend list, and past posts'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  test(
+    'GuardiaController computes category readiness and avoids duplicate follow-ups',
+    () async {
+      final controller = GuardiaController();
+      addTearDown(controller.dispose);
+
+      expect(controller.themeMode, ThemeMode.system);
+      await controller.setThemeMode(ThemeMode.dark);
+      expect(controller.themeMode, ThemeMode.dark);
+
+      await controller.setAnswer('acc_unique_passwords', AssessmentAnswer.done);
+      await controller.setAnswer('acc_two_factor', AssessmentAnswer.missing);
+      await controller.setAnswer(
+        'acc_recovery_codes',
+        AssessmentAnswer.notApplicable,
+      );
+
+      final accounts = controller.categoryReadiness(SafetyCategory.accounts);
+      expect(accounts.totalQuestions, 3);
+      expect(accounts.answeredCount, 3);
+      expect(accounts.doneCount, 1);
+      expect(accounts.missingCount, 1);
+      expect(accounts.readinessPercent, 50);
+
+      final addedFirst = await controller.syncMissingToFollowUp();
+      final addedSecond = await controller.syncMissingToFollowUp();
+      expect(addedFirst, 1);
+      expect(addedSecond, 0);
+      expect(controller.followUps.length, 1);
+    },
+  );
 }

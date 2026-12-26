@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:guardia/app.dart';
 import 'package:guardia/models/safety_models.dart';
 import 'package:guardia/state/guardia_controller.dart';
+import 'package:guardia/widgets/priority_badge.dart';
 import 'package:guardia/widgets/score_ring.dart';
 
-/// Readiness overview and plain-language entry screen for GUARDIA.
+/// Readiness overview, category breakdown, and gap-detection screen for GUARDIA.
 class OverviewScreen extends StatelessWidget {
   const OverviewScreen({super.key, required this.controller});
 
@@ -13,6 +15,9 @@ class OverviewScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final missing = controller.missingQuestions;
+    final unsavedCount = controller.unsavedMissingQuestions.length;
+    final categories = controller.categoryReadinessList;
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -62,7 +67,7 @@ class OverviewScreen extends StatelessWidget {
                   runSpacing: 8,
                   children: [
                     FilledButton.icon(
-                      onPressed: () => controller.setTabIndex(1),
+                      onPressed: () => controller.openChecklistForCategory(null),
                       icon: const Icon(Icons.checklist),
                       label: const Text('Start Checklist'),
                     ),
@@ -136,42 +141,206 @@ class OverviewScreen extends StatelessWidget {
             ),
           ),
         ),
+        if (missing.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Card(
+            color: scheme.errorContainer.withValues(alpha: 0.45),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.warning_amber_rounded,
+                        color: scheme.error,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Identified Missing Actions (${missing.length})',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  for (final question in missing.take(3))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Row(
+                        children: [
+                          PriorityBadge(priority: question.defaultPriority),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              question.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (missing.length > 3)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2, bottom: 6),
+                      child: Text(
+                        '+ ${missing.length - 3} more gap${missing.length - 3 == 1 ? '' : 's'} detected',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    children: [
+                      if (unsavedCount > 0)
+                        FilledButton.icon(
+                          onPressed: () =>
+                              syncMissingGapsWithFeedback(context, controller),
+                          icon: const Icon(Icons.playlist_add_check),
+                          label: Text(
+                            'Save $unsavedCount gap${unsavedCount == 1 ? '' : 's'} to Follow-Up',
+                          ),
+                        )
+                      else
+                        FilledButton.tonalIcon(
+                          onPressed: () => controller.setTabIndex(2),
+                          icon: const Icon(Icons.flag_outlined),
+                          label: const Text('All Gaps Saved — Open Follow-Up'),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 20),
         Text(
-          '4 Core Safety Pillars',
+          'Readiness by Safety Pillar',
           style: theme.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.bold,
           ),
         ),
         const SizedBox(height: 8),
-        for (final category in SafetyCategory.values) ...[
-          Card(
-            child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 6,
-              ),
-              leading: CircleAvatar(
-                backgroundColor: scheme.secondaryContainer,
-                foregroundColor: scheme.onSecondaryContainer,
-                child: Icon(category.icon),
-              ),
-              title: Text(
-                category.label,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              subtitle: Text(category.summary),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => controller.setTabIndex(
-                category == SafetyCategory.rights ? 3 : 1,
-              ),
-            ),
+        for (final item in categories) ...[
+          _CategoryReadinessCard(
+            readiness: item,
+            onTap: () => controller.openChecklistForCategory(item.category),
           ),
           const SizedBox(height: 8),
         ],
       ],
+    );
+  }
+}
+
+class _CategoryReadinessCard extends StatelessWidget {
+  const _CategoryReadinessCard({
+    required this.readiness,
+    required this.onTap,
+  });
+
+  final CategoryReadiness readiness;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final category = readiness.category;
+    final progress = readiness.totalQuestions == 0
+        ? 0.0
+        : readiness.answeredCount / readiness.totalQuestions;
+
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  CircleAvatar(
+                    backgroundColor: scheme.secondaryContainer,
+                    foregroundColor: scheme.onSecondaryContainer,
+                    child: Icon(category.icon),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          category.label,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          category.summary,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Chip(
+                    label: Text(
+                      readiness.applicableCount == 0
+                          ? 'Not started'
+                          : '${readiness.readinessPercent}%',
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 6,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '${readiness.answeredCount}/${readiness.totalQuestions} reviewed',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  Text(
+                    'Done: ${readiness.doneCount}  •  Missing: ${readiness.missingCount}',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: readiness.missingCount > 0
+                          ? scheme.error
+                          : scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

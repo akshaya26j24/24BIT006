@@ -6,6 +6,27 @@ import 'package:guardia/screens/overview_screen.dart';
 import 'package:guardia/state/guardia_controller.dart';
 import 'package:guardia/theme/app_theme.dart';
 
+/// Syncs unsaved missing actions to Follow-Up and displays a confirmation snackbar.
+Future<void> syncMissingGapsWithFeedback(
+  BuildContext context,
+  GuardiaController controller,
+) async {
+  final added = await controller.syncMissingToFollowUp();
+  if (!context.mounted) return;
+  final message = added > 0
+      ? 'Saved $added missing action${added == 1 ? '' : 's'} to Follow-Up checklist.'
+      : 'All identified gaps are already in your Follow-Up checklist.';
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(message),
+      action: SnackBarAction(
+        label: 'View',
+        onPressed: () => controller.setTabIndex(2),
+      ),
+    ),
+  );
+}
+
 /// Root Material 3 application widget for GUARDIA.
 class GuardiaApp extends StatefulWidget {
   const GuardiaApp({super.key, this.controller});
