@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:guardia/app.dart';
 import 'package:guardia/models/safety_models.dart';
 import 'package:guardia/state/guardia_controller.dart';
@@ -10,6 +11,16 @@ class OverviewScreen extends StatelessWidget {
   const OverviewScreen({super.key, required this.controller});
 
   final GuardiaController controller;
+
+  Future<void> _copySummary(BuildContext context) async {
+    await Clipboard.setData(
+      ClipboardData(text: controller.buildPlainTextSummary()),
+    );
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Copied readiness summary to clipboard.')),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -69,7 +80,11 @@ class OverviewScreen extends StatelessWidget {
                     FilledButton.icon(
                       onPressed: () => controller.openChecklistForCategory(null),
                       icon: const Icon(Icons.checklist),
-                      label: const Text('Start Checklist'),
+                      label: Text(
+                        controller.answeredCount == 0
+                            ? 'Start Checklist'
+                            : 'Continue Checklist',
+                      ),
                     ),
                     OutlinedButton.icon(
                       onPressed: () => controller.setTabIndex(3),
@@ -94,11 +109,24 @@ class OverviewScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Your Safety Readiness',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Your Safety Readiness',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          if (controller.answeredCount > 0 ||
+                              controller.followUps.isNotEmpty)
+                            IconButton(
+                              tooltip: 'Copy safety summary',
+                              icon: const Icon(Icons.copy_outlined, size: 18),
+                              onPressed: () => _copySummary(context),
+                            ),
+                        ],
                       ),
                       const SizedBox(height: 4),
                       Text(

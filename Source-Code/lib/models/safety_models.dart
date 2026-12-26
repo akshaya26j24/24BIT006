@@ -64,6 +64,14 @@ extension AssessmentAnswerX on AssessmentAnswer {
   };
 }
 
+T _enumByName<T extends Enum>(List<T> values, String? name, T fallback) {
+  if (name == null) return fallback;
+  for (final value in values) {
+    if (value.name == name) return value;
+  }
+  return fallback;
+}
+
 class CategoryReadiness {
   const CategoryReadiness({
     required this.category,
@@ -144,6 +152,40 @@ class FollowUpItem {
       notes: notes ?? this.notes,
       isCompleted: isCompleted ?? this.isCompleted,
       createdAtIso: createdAtIso ?? this.createdAtIso,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'id': id,
+      'sourceQuestionId': sourceQuestionId,
+      'title': title,
+      'category': category.name,
+      'priority': priority.name,
+      'notes': notes,
+      'isCompleted': isCompleted,
+      'createdAtIso': createdAtIso,
+    };
+  }
+
+  factory FollowUpItem.fromJson(Map<String, dynamic> json) {
+    return FollowUpItem(
+      id: (json['id'] as String?) ?? '',
+      sourceQuestionId: json['sourceQuestionId'] as String?,
+      title: (json['title'] as String?) ?? '',
+      category: _enumByName(
+        SafetyCategory.values,
+        json['category'] as String?,
+        SafetyCategory.accounts,
+      ),
+      priority: _enumByName(
+        SafetyPriority.values,
+        json['priority'] as String?,
+        SafetyPriority.medium,
+      ),
+      notes: (json['notes'] as String?) ?? '',
+      isCompleted: (json['isCompleted'] as bool?) ?? false,
+      createdAtIso: (json['createdAtIso'] as String?) ?? '',
     );
   }
 }

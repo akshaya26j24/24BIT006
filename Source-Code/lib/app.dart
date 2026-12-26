@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:guardia/screens/assessment_screen.dart';
 import 'package:guardia/screens/followup_screen.dart';
 import 'package:guardia/screens/guide_screen.dart';
@@ -74,6 +75,14 @@ class _GuardiaAppState extends State<GuardiaApp> {
   }
 }
 
+enum _ShellMenuAction {
+  themeSystem,
+  themeLight,
+  themeDark,
+  copySummary,
+  resetProgress,
+}
+
 /// Primary 4-tab navigation shell for GUARDIA.
 class GuardiaShell extends StatelessWidget {
   const GuardiaShell({super.key, required this.controller});
@@ -87,6 +96,57 @@ class GuardiaShell extends StatelessWidget {
     'Rights & Guide',
   ];
 
+  Future<void> _handleMenuAction(
+    BuildContext context,
+    _ShellMenuAction action,
+  ) async {
+    switch (action) {
+      case _ShellMenuAction.themeSystem:
+        await controller.setThemeMode(ThemeMode.system);
+      case _ShellMenuAction.themeLight:
+        await controller.setThemeMode(ThemeMode.light);
+      case _ShellMenuAction.themeDark:
+        await controller.setThemeMode(ThemeMode.dark);
+      case _ShellMenuAction.copySummary:
+        await Clipboard.setData(
+          ClipboardData(text: controller.buildPlainTextSummary()),
+        );
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Copied GUARDIA checklist summary to clipboard.'),
+          ),
+        );
+      case _ShellMenuAction.resetProgress:
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Reset saved progress?'),
+            content: const Text(
+              'This clears your checklist answers and saved follow-up items on this device.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('Reset'),
+              ),
+            ],
+          ),
+        );
+        if (confirmed == true) {
+          await controller.resetAssessmentAndFollowUps();
+          if (!context.mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Local progress cleared.')),
+          );
+        }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final pages = <Widget>[
@@ -96,6 +156,9 @@ class GuardiaShell extends StatelessWidget {
       GuideScreen(controller: controller),
     ];
 
+    final openFollowUps = controller.openFollowUpCount;
+    final scheme = Theme.of(context).colorScheme;
+
     return Scaffold(
       appBar: AppBar(
         title: Row(
@@ -103,60 +166,94 @@ class GuardiaShell extends StatelessWidget {
           children: [
             Icon(
               Icons.shield_outlined,
-              color: Theme.of(context).colorScheme.primary,
+              color: scheme.primary,
             ),
             const SizedBox(width: 8),
             Text(_titles[controller.selectedTabIndex]),
           ],
         ),
         actions: [
-          PopupMenuButton<ThemeMode>(
-            tooltip: 'Theme appearance',
+          PopupMenuButton<_ShellMenuAction>(
+            tooltip: 'Appearance & options',
             icon: Icon(_themeIcon(controller.themeMode)),
-            onSelected: controller.setThemeMode,
-            itemBuilder: (context) => const <PopupMenuEntry<ThemeMode>>[
+            onSelected: (action) => _handleMenuAction(context, action),
+            itemBuilder: (context) => const <PopupMenuEntry<_ShellMenuAction>>[
               PopupMenuItem(
-                value: ThemeMode.system,
+                value: _ShellMenuAction.themeSystem,
                 child: Text('System theme'),
               ),
               PopupMenuItem(
-                value: ThemeMode.light,
+                value: _ShellMenuAction.themeLight,
                 child: Text('Light theme'),
               ),
               PopupMenuItem(
-                value: ThemeMode.dark,
+                value: _ShellMenuAction.themeDark,
                 child: Text('Dark theme'),
+              ),
+              PopupMenuDivider(),
+              PopupMenuItem(
+                value: _ShellMenuAction.copySummary,
+                child: Text('Copy summary'),
+              ),
+              PopupMenuItem(
+                value: _ShellMenuAction.resetProgress,
+                child: Text('Reset progress'),
               ),
             ],
           ),
         ],
       ),
       body: SafeArea(
-        child: IndexedStack(
-          index: controller.selectedTabIndex,
-          children: pages,
+        child: Column(
+          children: [
+            if (controller.lastError != null)
+              MaterialBanner(
+                content: Text(controller.lastError!),
+                backgroundColor: scheme.errorContainer,
+                actions: [
+                  TextButton(
+                    onPressed: controller.initialize,
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            Expanded(
+              child: IndexedStack(
+                index: controller.selectedTabIndex,
+                children: pages,
+              ),
+            ),
+          ],
         ),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: controller.selectedTabIndex,
         onDestinationSelected: controller.setTabIndex,
-        destinations: const <NavigationDestination>[
-          NavigationDestination(
+        destinations: <NavigationDestination>[
+          const NavigationDestination(
             icon: Icon(Icons.shield_outlined),
             selectedIcon: Icon(Icons.shield),
             label: 'Overview',
           ),
-          NavigationDestination(
+          const NavigationDestination(
             icon: Icon(Icons.checklist_outlined),
             selectedIcon: Icon(Icons.checklist),
             label: 'Checklist',
           ),
           NavigationDestination(
-            icon: Icon(Icons.flag_outlined),
-            selectedIcon: Icon(Icons.flag),
+            icon: Badge.count(
+              count: openFollowUps,
+              isLabelVisible: openFollowUps > 0,
+              child: const Icon(Icons.flag_outlined),
+            ),
+            selectedIcon: Badge.count(
+              count: openFollowUps,
+              isLabelVisible: openFollowUps > 0,
+              child: const Icon(Icons.flag),
+            ),
             label: 'Follow-Up',
           ),
-          NavigationDestination(
+          const NavigationDestination(
             icon: Icon(Icons.menu_book_outlined),
             selectedIcon: Icon(Icons.menu_book),
             label: 'Guide',

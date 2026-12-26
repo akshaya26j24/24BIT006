@@ -194,5 +194,162 @@ class SafetyCatalog {
     ),
   ];
 
-  static const List<GuideTopic> topics = <GuideTopic>[];
+  static const List<GuideTopic> topics = <GuideTopic>[
+    GuideTopic(
+      id: 'guide_data_rights',
+      title: 'Your Right to Access, Correct & Delete Personal Data',
+      category: SafetyCategory.rights,
+      summary:
+          'You do not have to leave your personal information on apps and websites forever. Most privacy frameworks protect your right to know what is collected, fix mistakes, withdraw consent, and request deletion.',
+      keyPoints: <String>[
+        'Right to know: You can ask what personal details an app stores and why.',
+        'Right to correct: Outdated or inaccurate profile/contact records can be updated.',
+        'Right to delete & withdraw consent: Closing unused accounts shrinks your exposure to future leaks.',
+        'Right to opt out: You can turn off personalized tracking and marketing messages.',
+      ],
+      example:
+          'You notice an old e-commerce app still sends promotional messages and holds your saved home address. Opening Privacy Settings or emailing their privacy contact lets you request full account erasure.',
+      practicalSteps: <String>[
+        'Open the app or website Privacy & Data section and download a copy of your data if needed.',
+        'Turn off optional ad personalization and third-party sharing toggles.',
+        'Use "Delete Account" (not just uninstalling the app) for services you no longer use.',
+        'Keep confirmation emails or ticket numbers if you submit a formal deletion request.',
+      ],
+    ),
+    GuideTopic(
+      id: 'guide_phishing_otps',
+      title: 'Spotting Fake Urgency, Phishing Links & OTP Scams',
+      category: SafetyCategory.rights,
+      summary:
+          'Most online scams rely on panic or excitement rather than technical hacking. Knowing the warning signs protects your money and accounts before you tap.',
+      keyPoints: <String>[
+        'Legitimate banks, couriers, and support staff NEVER ask for your OTP or PIN.',
+        'Artificial deadlines ("blocked in 2 hours") are designed to stop you from thinking.',
+        'Look-alike web addresses (e.g., paypa1-verify.com) hide behind friendly display names.',
+      ],
+      example:
+          'You receive an SMS stating "Your bank KYC expired today, tap here to avoid freeze." Opening your official banking app directly shows your account is completely normal.',
+      practicalSteps: <String>[
+        'Pause whenever a message demands immediate payment, gift cards, or an OTP.',
+        'Ignore links in unexpected messages; open the official app or type the trusted URL yourself.',
+        'Verify unusual requests from a friend or boss by calling them on a known number.',
+        'Report phishing texts/emails inside the app and block the sender.',
+      ],
+    ),
+    GuideTopic(
+      id: 'guide_breach_response',
+      title: 'First 5 Steps After an Account Hack or Impersonation',
+      category: SafetyCategory.rights,
+      summary:
+          'If an account is taken over, someone impersonates you, or unauthorized charges appear, acting in the right order stops further loss and preserves evidence.',
+      keyPoints: <String>[
+        'Secure your primary email first — it controls password resets for almost everything else.',
+        'Save screenshots, profile URLs, and transaction IDs BEFORE blocking or reporting.',
+        'Revoke unknown active sessions and connected third-party apps.',
+      ],
+      example:
+          'Friends tell you an unfamiliar profile using your name and photo is asking them for urgent money transfers.',
+      practicalSteps: <String>[
+        'Take clear screenshots showing the fake profile URL, messages, and timestamps.',
+        'Change passwords on your primary email and affected accounts using a clean device.',
+        'Sign out all active devices in security settings and enable app-based 2FA.',
+        'Warn close contacts, freeze affected payment cards, and file a platform & cybercrime report.',
+      ],
+    ),
+    GuideTopic(
+      id: 'guide_passphrases',
+      title: 'Why Unique Passphrases Beat Clever Variations',
+      category: SafetyCategory.accounts,
+      summary:
+          'Changing one number or symbol at the end of the same password does not protect you when automated tools test leaked credentials across thousands of sites.',
+      keyPoints: <String>[
+        'Length beats complexity: 4 unrelated words ("river-cactus-lamp-orbit") are easy to remember and hard to crack.',
+        'Never reuse your email or banking password on forums, shopping, or trial sites.',
+        'A password manager fills passwords only on the real website domain, helping catch fake login pages.',
+      ],
+      example:
+          'Instead of using "Akshaya@2024" everywhere, you keep one strong master passphrase for your password vault and generate unique 16-character passwords for every site.',
+      practicalSteps: <String>[
+        'Audit your top 5 critical accounts: primary email, banking, phone carrier, social, and cloud storage.',
+        'Give each of them a completely unique passphrase.',
+        'Turn on breach alerts in your browser or password manager.',
+      ],
+    ),
+    GuideTopic(
+      id: 'guide_two_factor',
+      title: 'Two-Step Verification (2FA) & Safe Backup Codes',
+      category: SafetyCategory.accounts,
+      summary:
+          'Even the strongest password can be phished. Adding a second verification step ensures a stolen password alone is useless — as long as you also save recovery codes.',
+      keyPoints: <String>[
+        'Authenticator apps and passkeys are much safer than SMS text codes.',
+        'Backup codes prevent accidental lockout if your phone is lost, broken, or wiped.',
+        'Review recovery phone numbers and secondary emails once every few months.',
+      ],
+      example:
+          'After upgrading your phone, you restore your authenticator or use a printed backup code instead of losing access to your main email.',
+      practicalSteps: <String>[
+        'Enable app-based 2FA or passkeys on email, banking, and social accounts.',
+        'Generate one-time backup codes and store them offline (not in unencrypted public cloud notes).',
+        'Remove old phone numbers or former work emails from recovery settings.',
+      ],
+    ),
+    GuideTopic(
+      id: 'guide_social_privacy',
+      title: 'Locking Down Social Profiles & Avoiding Oversharing',
+      category: SafetyCategory.privacy,
+      summary:
+          'Small details shared casually over time can be combined by strangers to impersonate you, locate your home, or answer security questions.',
+      keyPoints: <String>[
+        'Keep friend/follower lists private so scammers cannot message your family pretending to be you.',
+        'Never post boarding passes, event QR codes, ID cards, or keys online.',
+        'Review old public posts and who is allowed to tag you without approval.',
+      ],
+      example:
+          'A photo of a new house key or a parcel shipping label reveals your home address and lock pattern to anyone online.',
+      practicalSteps: <String>[
+        'Set profile visibility to Friends/Private and hide phone/email lookup.',
+        'Enable "Review tags before they appear on your profile".',
+        'Blur barcodes, license plates, and address labels before posting photos.',
+      ],
+    ),
+    GuideTopic(
+      id: 'guide_app_permissions',
+      title: 'Controlling Phone Permissions (Location, Mic, Contacts)',
+      category: SafetyCategory.privacy,
+      summary:
+          'You stay in control of what sensors and personal lists each mobile app can read. Grant only what a feature genuinely needs at the moment you use it.',
+      keyPoints: <String>[
+        'Prefer "While Using the App" or "Ask Every Time" instead of "Allow all the time".',
+        'Use "Approximate Location" for weather, shopping, or news apps.',
+        'Denying Contacts access does not stop normal messaging or utility apps from working.',
+      ],
+      example:
+          'A shopping app asks for background location and full contacts access; switching location to "While Using" and denying Contacts keeps the app working privately.',
+      practicalSteps: <String>[
+        'Open Settings -> Privacy / Permission Manager on Android or iOS.',
+        'Review Location, Camera, Microphone, and Contacts one by one.',
+        'Uninstall unused apps so they stop running or collecting data.',
+      ],
+    ),
+    GuideTopic(
+      id: 'guide_devices_wifi',
+      title: 'Device Locks, Automatic Updates & Safer Public Wi-Fi',
+      category: SafetyCategory.devices,
+      summary:
+          'Physical device theft, unpatched software bugs, and fake public hotspots are common everyday risks that simple device defaults prevent.',
+      keyPoints: <String>[
+        'A 6+ digit PIN or passphrase plus a 30–60s auto-lock protects unlocked sessions.',
+        'OS and browser updates fix real security holes attackers actively exploit.',
+        'Mobile data is safer than open cafe or airport Wi-Fi for banking and logins.',
+      ],
+      example:
+          'In a coffee shop, you turn off Wi-Fi auto-join and use mobile data to check your bank balance, avoiding an unencrypted look-alike hotspot.',
+      practicalSteps: <String>[
+        'Set a 6+ digit PIN/passcode, short auto-lock, and Find My Device.',
+        'Turn on automatic OS, browser, and app updates.',
+        'Disable "Auto-connect to open Wi-Fi" and forget public networks after use.',
+      ],
+    ),
+  ];
 }
