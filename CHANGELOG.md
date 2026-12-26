@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [397f90f] - 2026-12-26 18:53:28 IST
+
+- **Progression**: `3b046a3` --> `3c7af93` --> `397f90f`
+- **Old Commit Hash**: `3b046a3`
+- **New Commit Hash**: `397f90f`
+- **Timestamp (IST)**: `2026-12-26 18:53:28 IST`
+- **Commit Message**: `feat(app): complete M4 follow-up planner, rights guide, and offline persistence`
+
+### Progression Summary
+Completed Milestone M4 (final milestone): upgraded `FollowUpScreen` with priority filters, completion tracking, custom action form validation, priority editing, and clipboard export (`assets/screenshots/04-followup-plan.png`).
+Implemented `GuideScreen` with 8 plain-language `GuideTopic` entries, search, category filtering, detail sheets, and checklist deep links (`assets/screenshots/05-rights-guide.png`).
+Implemented real `SharedPreferences` JSON persistence in `StorageService`, added progress reset confirmation, navigation badge counts, Android/web metadata polish, and full `README.md` documentation.
+Verified with `flutter analyze` (0 issues) and `flutter test` (all 6 tests passing).
+
+### Keylogger Report
+`setup/keylogger/Windows/check.ps1` reports `BUILT no` (`klog.exe` missing), `RUNNING no`, and `LOGGING no` during this final Milestone M4 session.
+The newest log in `setup/keylogger/Windows/logs/` remains `2026-12-18__13-08-08.log` (6 bytes, last written `2026-12-18 13:08:08`).
+No keystrokes were recorded during M4 coding, testing, or release documentation because the Windows keylogger executable has not been built or started.
+
+---
+
 ## [3b046a3] - 2026-12-26 18:22:53 IST
 
 - **Progression**: `c7103fe` --> `fac0ccb` --> `3b046a3`
