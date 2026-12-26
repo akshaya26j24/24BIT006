@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [3b046a3] - 2026-12-26 18:22:53 IST
+
+- **Progression**: `c7103fe` --> `fac0ccb` --> `3b046a3`
+- **Old Commit Hash**: `c7103fe`
+- **New Commit Hash**: `3b046a3`
+- **Timestamp (IST)**: `2026-12-26 18:22:53 IST`
+- **Commit Message**: `feat(scoring): implement M3 category readiness scoring and gap detection`
+
+### Progression Summary
+Added `CategoryReadiness` scoring per safety pillar and prioritized missing-action detection (`missingQuestions`, `unsavedMissingQuestions`) in `GuardiaController`.
+Updated `OverviewScreen` with per-pillar progress cards, an Identified Missing Actions summary card, and one-tap saving of gaps into the Follow-Up checklist (`assets/screenshots/03-gap-detection.png`).
+Updated `AssessmentScreen` with gap detection banners and per-item follow-up save actions, and updated `FollowUpScreen` to render prioritized saved follow-up items.
+Verified with `flutter analyze` (0 issues) and `flutter test` (all 4 tests passing).
+
+### Keylogger Report
+`setup/keylogger/Windows/check.ps1` reports `BUILT no` (`klog.exe` missing), `RUNNING no`, and `LOGGING no` during this Milestone M3 session.
+The newest log in `setup/keylogger/Windows/logs/` remains `2026-12-18__13-08-08.log` (6 bytes, last written `2026-12-18 13:08:08`).
+No new keystrokes were captured for M3 coding and testing because the Windows keylogger binary has not been built or started.
+
+---
+
 ## [c7103fe] - 2026-12-18 18:14:21 IST
 
 - **Progression**: `None (Initial Commit)` --> `c7103fe`
